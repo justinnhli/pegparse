@@ -943,8 +943,13 @@ class PEGWalker(ASTWalker):
         Returns:
             tuple[str]: A repetition definition.
         """
-        if len(results) == 1 and results[0][0] == 'ZERO_OR_MORE':
-            return results[0]
+        can_simplify = (
+            len(results) == 1
+            and isinstance(results[0], tuple)
+            and results[0][0] in ('ZERO_OR_MORE', 'ZERO_OR_ONE', 'ONE_OR_MORE')
+        )
+        if can_simplify:
+            return ('ZERO_OR_MORE', *results[0][1:])
         else:
             return ('ZERO_OR_MORE', *results)
 
@@ -959,10 +964,12 @@ class PEGWalker(ASTWalker):
         Returns:
             tuple[str]: A repetition definition.
         """
-        if len(results) == 1 and results[0][0] == 'ZERO_OR_ONE':
-            return results[0]
-        else:
-            return ('ZERO_OR_ONE', *results)
+        if len(results) == 1 and isinstance(results[0], tuple):
+            if results[0][0] == 'ZERO_OR_ONE':
+                return results[0]
+            elif results[0][0] in ('ZERO_OR_MORE', 'ONE_OR_MORE'):
+                return ('ZERO_OR_MORE', *results[0][1:])
+        return ('ZERO_OR_ONE', *results)
 
     def _parse_one_or_more(self, ast, results):
         # type: (ASTNode, tuple[Any, ...]) -> PEGExpression
@@ -975,10 +982,12 @@ class PEGWalker(ASTWalker):
         Returns:
             tuple[str]: A repetition definition.
         """
-        if len(results) == 1 and results[0][0] == 'ONE_OR_MORE':
-            return results[0]
-        else:
-            return ('ONE_OR_MORE', *results)
+        if len(results) == 1 and isinstance(results[0], tuple):
+            if results[0][0] == 'ONE_OR_MORE':
+                return results[0]
+            elif results[0][0] in ('ZERO_OR_MORE', 'ZERO_OR_ONE'):
+                return ('ZERO_OR_MORE', *results[0][1:])
+        return ('ONE_OR_MORE', *results)
 
     def _parse_and_predicate(self, ast, results):
         # type: (ASTNode, tuple[Any, ...]) -> PEGExpression

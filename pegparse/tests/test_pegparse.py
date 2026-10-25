@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 
 import sys
-from textwrap import dedent
+from itertools import product
 from os.path import dirname, realpath
+from textwrap import dedent
 
 sys.path.insert(0, dirname(dirname(realpath(__file__))))
 
@@ -133,14 +134,20 @@ def test_anbncn():
 
 
 def test_nesting_equivalence():
-    for symbol in '?*+':
-        parsers = []
-        for num_parens in range(4):
-            l_parens = num_parens * '( '
-            r_parens = num_parens * f' ){symbol}'
-            parsers.append(create_parser(f'bang = {l_parens}"!"{symbol}{r_parens};'))
-        defs1 = parsers[0].custom_defs
-        assert all(parser.custom_defs == defs1 for parser in parsers)
+    for repetition in range(1, 5):
+        for symbols in product('?*+', repeat=repetition):
+            # nested original
+            grammar = '"!"'
+            for symbol in symbols:
+                grammar = f'( {grammar} ){symbol}'
+            nested_defs = create_parser(f'bang = {grammar};').custom_defs
+            # simplified equivalent
+            if len(set(symbols)) == 1:
+                symbol = symbols[0]
+            else:
+                symbol = '*'
+            simple_defs = create_parser(f'bang = "!"{symbol};').custom_defs
+            assert simple_defs == nested_defs
 
 
 def test_cache_corruption():
