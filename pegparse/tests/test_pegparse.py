@@ -111,6 +111,18 @@ def test_trace():
         assert False
 
 
+def test_trace_at_end_of_input():
+    """Keep the failing rule in the trace even when its source line is empty."""
+    parser = create_parser('start = NEWLINE? item; item = value; value = DIGIT;')
+    for text, line in [('', 1), ('\n', 2)]:
+        try:
+            parser.parse(text, 'start')
+        except SyntaxError as error:
+            assert f'failed to match item at line {line} ' in str(error)
+        else:
+            raise AssertionError(f'expected a syntax error for {text!r}')
+
+
 def test_anbncn():
     parser = create_parser(dedent('''
         s = &(ab "c") "a"+ bc;
@@ -165,6 +177,7 @@ def main():
     test_peg_walker()
     test_peg_representation()
     test_trace()
+    test_trace_at_end_of_input()
     test_anbncn()
     test_nesting_equivalence()
     test_cache_corruption()

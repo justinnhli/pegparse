@@ -389,12 +389,16 @@ class PEGParser:
             SyntaxError: If the term is not defined, or if no parse was found
                 before the end of the string.
         """
+        # A trace can point to the empty line that splitlines() omits at EOF.
+        lines = string.splitlines()
+        if not string or string.endswith('\n'):
+            lines.append('')
         trace = []
         for _, term, position in self.trace[:self.max_trace_index]:
             line, col = index_to_line_col(string, position)
             trace.append('\n'.join([
                 f'failed to match {term} at line {line} column {col} (position {position})',
-                '  ' + string.splitlines()[line - 1].replace('\t', ' '),
+                '  ' + lines[line - 1].replace('\t', ' '),
                 '  ' + (col - 1) * '-' + '^',
             ]))
         raise SyntaxError(
